@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#fff0f6">
+  <title>Femboy Space — интерактивный каталог</title>
+  <style>
+    :root {
+      --bg: #fff0f6;
+      --surface: #ffffff;
+      --surface-2: #fff8fb;
+      --text: #382b38;
+      --muted: #806d7c;
+      --primary: #ed69a8;
+      --secondary: #9875dc;
+      --border: #f3d9e7;
+      --shadow: 0 12px 30px rgba(179, 93, 142, .13);
+    }
+    body[data-theme="cyber"] {
+      --bg: #100b22; --surface: #1d1534; --surface-2: #281c43;
+      --text: #f7f0ff; --muted: #c0b2d4; --primary: #41e6d0;
+      --secondary: #ef70c1; --border: #44315d;
+      --shadow: 0 12px 30px rgba(0, 245, 212, .12);
+    }
+    body[data-theme="goth"] {
+      --bg: #15131a; --surface: #211e28; --surface-2: #2b2633;
+      --text: #f0eaf5; --muted: #b9adbf; --primary: #c49aef;
+      --secondary: #d66f8b; --border: #403647;
+      --shadow: 0 12px 30px rgba(187, 134, 252, .12);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0; min-height: 100vh; background: var(--bg); color: var(--text);
+      font-family: Inter, "Segoe UI", Arial, sans-serif; transition: background .25s, color .25s;
+    }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    .hero {
+      position: relative; overflow: hidden; padding: 54px 20px 48px; text-align: center;
+      color: white; background: linear-gradient(130deg, var(--primary), var(--secondary));
+      border-radius: 0 0 34px 34px; box-shadow: var(--shadow);
+    }
+    .hero::before, .hero::after {
+      content: "✦"; position: absolute; color: rgba(255,255,255,.28); font-size: 90px;
+    }
+    .hero::before { left: 7%; top: 8px; transform: rotate(-15deg); }
+    .hero::after { right: 8%; bottom: 0; font-size: 65px; }
+    .hero h1 { margin: 0 0 10px; font-size: clamp(2rem, 7vw, 3.5rem); letter-spacing: -.04em; }
+    .hero p { margin: 0; opacity: .95; }
+    .hero .tiny { margin-top: 18px; font-size: .82rem; opacity: .85; }
+    .wrap { width: min(1120px, calc(100% - 32px)); margin: 0 auto; }
+    .toolbar { display: grid; gap: 14px; margin: 26px auto 18px; }
+    .theme-row, .filter-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 9px; }
+    .pill {
+      border: 1px solid var(--border); border-radius: 999px; padding: 10px 16px;
+      color: var(--text); background: var(--surface); box-shadow: var(--shadow);
+      transition: transform .18s, background .18s, color .18s;
+    }
+    .pill:hover { transform: translateY(-2px); }
+    .pill.active, .pill.primary { background: var(--primary); color: #fff; border-color: transparent; }
+    .search-row { display: flex; justify-content: center; }
+    .search {
+      width: min(520px, 100%); padding: 13px 17px; border-radius: 15px;
+      border: 1px solid var(--border); outline: none; color: var(--text);
+      background: var(--surface); box-shadow: var(--shadow);
+    }
+    .search:focus { border-color: var(--primary); }
+    .section-head {
+      display: flex; justify-content: space-between; align-items: center; gap: 12px;
+      margin: 28px 0 16px;
+    }
+    .section-head h2 { margin: 0; font-size: 1.35rem; }
+    .count { color: var(--muted); font-size: .9rem; }
+    .grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 235px), 1fr));
+      gap: 17px; padding-bottom: 34px;
+    }
+    .card {
+      position: relative; overflow: hidden; padding: 22px 18px 18px; text-align: center;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 23px;
+      box-shadow: var(--shadow); transition: transform .2s, box-shadow .2s;
+    }
+    .card:hover { transform: translateY(-5px); }
+    .avatar {
+      width: 104px; height: 104px; display: grid; place-items: center; margin: 0 auto 13px;
+      border-radius: 28px; font-size: 3.2rem; color: white;
+      background: linear-gradient(145deg, var(--primary), var(--secondary));
+      box-shadow: 0 8px 18px rgba(0,0,0,.08);
+    }
+    .tag {
+      display: inline-block; margin-bottom: 9px; padding: 5px 10px; border-radius: 999px;
+      color: white; background: var(--secondary); font-size: .76rem;
+    }
+    .card h3 { margin: 0 0 7px; font-size: 1.18rem; }
+    .card p { min-height: 58px; margin: 0 0 15px; color: var(--muted); font-size: .9rem; line-height: 1.45; }
+    .like {
+      width: 100%; padding: 10px 14px; border: 1.5px solid var(--primary);
+      border-radius: 13px; color: var(--primary); background: transparent; font-weight: 700;
+    }
+    .like.liked { color: white; background: var(--primary); }
+    .empty {
+      grid-column: 1 / -1; padding: 35px 15px; text-align: center;
+      border: 1px dashed var(--border); border-radius: 20px; color: var(--muted);
+      background: var(--surface);
+    }
+    .bottom-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin: 4px 0 42px; }
+    footer { padding: 22px 15px; text-align: center; color: var(--muted); font-size: .82rem; }
+    .toast {
+      position: fixed; z-index: 10; left: 50%; bottom: 20px; transform: translate(-50%, 20px);
+      padding: 11px 16px; border-radius: 999px; color: white; background: #392b3a;
+      opacity: 0; pointer-events: none; transition: .2s;
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+    @media (max-width: 520px) {
+      .hero { padding: 43px 16px 36px; }
+      .section-head { align-items: flex-start; flex-direction: column; }
+      .pill { padding: 9px 13px; font-size: .88rem; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body data-theme="pastel">
+  <header class="hero">
+    <h1>✦ Femboy Space ✦</h1>
+    <p>Каталог персонажей, стилей и уютных вайбов</p>
+    <div class="tiny">Выбирай стиль · ставь лайки · создавай свою коллекцию</div>
+  </header>
+
+  <main class="wrap">
+    <section class="toolbar" aria-label="Настройки каталога">
+      <div class="theme-row" aria-label="Цветовая тема">
+        <button class="pill active" data-theme-choice="pastel" type="button">🌸 Пастель</button>
+        <button class="pill" data-theme-choice="cyber" type="button">⚡ Киберпанк</button>
+        <button class="pill" data-theme-choice="goth" type="button">🦇 Готика</button>
+      </div>
+      <div class="search-row">
+        <input class="search" id="searchInput" type="search" placeholder="Поиск персонажа..." aria-label="Поиск персонажа">
+      </div>
+      <div class="filter-row" id="filters" aria-label="Фильтры">
+        <button class="pill active" data-filter="all" type="button">Все</button>
+        <button class="pill" data-filter="gamer" type="button">🎮 Геймеры</button>
+        <button class="pill" data-filter="pastel" type="button">🎀 Милашки</button>
+        <button class="pill" data-filter="alt" type="button">🖤 Альт / гот</button>
+        <button class="pill" data-filter="maid" type="button">🍰 Мейд-кафе</button>
+        <button class="pill" data-filter="favorites" type="button">♥ Избранное</button>
+      </div>
+    </section>
+
+    <div class="section-head">
+      <h2>Каталог персонажей</h2>
+      <span class="count" id="countLabel" aria-live="polite"></span>
+    </div>
+    <section class="grid" id="cardGrid" aria-label="Персонажи"></section>
+    <div class="bottom-actions">
+      <button class="pill primary" id="addButton" type="button">＋ Добавить ещё персонажей</button>
+      <button class="pill" id="resetButton" type="button">↻ Сбросить фильтры</button>
+    </div>
+  </main>
+  <footer>Femboy Space · сделано для любителей разных эстетик</footer>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    "use strict";
+
+    const characters = [
+      { name: "Астольфо-вайб", tag: "pastel", tagName: "🎀 Милашка", emoji: "🌸", desc: "Розовые худи, клубничное молоко и коллекция милых аксессуаров.", likes: 124 },
+      { name: "Ренджи", tag: "gamer", tagName: "🎮 Геймер", emoji: "🎧", desc: "Стримит игры, собирает плейлисты и обожает кошачьи наушники.", likes: 98 },
+      { name: "Нокс", tag: "alt", tagName: "🖤 Альт", emoji: "⛓️", desc: "Чёрные образы, серебряные украшения и тяжёлый рок.", likes: 156 },
+      { name: "Мио", tag: "maid", tagName: "🍰 Мейд", emoji: "🧁", desc: "Любит готовить десерты, украшать напитки и рисовать.", likes: 210 },
+      { name: "Кайто", tag: "gamer", tagName: "🎮 Геймер", emoji: "👾", desc: "Собирает клавиатуры и проходит инди-игры.", likes: 87 },
+      { name: "Юки", tag: "pastel", tagName: "🎀 Милашка", emoji: "🧸", desc: "Коллекционирует плюшевые игрушки и мягкие свитеры.", likes: 342 },
+      { name: "Люциан", tag: "alt", tagName: "🖤 Альт", emoji: "🦇", desc: "Тёмная академия, винил, книги и серебряные кольца.", likes: 115 },
+      { name: "Сора", tag: "maid", tagName: "🍰 Мейд", emoji: "🍓", desc: "Эксперт по десертам, косплею и милым фотосессиям.", likes: 179 },
+      { name: "Хина", tag: "pastel", tagName: "🎀 Милашка", emoji: "🐱", desc: "Обожает пастельные цвета, котиков и уютные вечера.", likes: 73 },
+      { name: "Акира", tag: "gamer", tagName: "🎮 Геймер", emoji: "✨", desc: "Играет в ритм-игры и постоянно ищет новую музыку.", likes: 91 },
+      { name: "Лео", tag: "alt", tagName: "🖤 Альт", emoji: "🌙", desc: "Любит ночное небо, необычные аксессуары и пост-панк.", likes: 64 },
+      { name: "Тоби", tag: "maid", tagName: "🍰 Мейд", emoji: "🍥", desc: "Украшает торты и собирает милые рецепты.", likes: 108 },
+      { name: "Райан", tag: "gamer", tagName: "🎮 Геймер", emoji: "🕹️", desc: "Любит кооперативные игры и смешные игровые моменты.", likes: 82 },
+      { name: "Элиот", tag: "alt", tagName: "🖤 Альт", emoji: "🕸️", desc: "Выбирает тёмные оттенки, аксессуары и атмосферные фильмы.", likes: 96 },
+      { name: "Нико", tag: "pastel", tagName: "🎀 Милашка", emoji: "🍭", desc: "Собирает брелоки, наклейки и яркие заколки.", likes: 132 },
+      { name: "Хару", tag: "maid", tagName: "🍰 Мейд", emoji: "💜", desc: "Любит чай, домашнюю выпечку и аккуратные сервировки.", likes: 119 }
+    ];
+
+    let currentFilter = "all";
+    let searchTerm = "";
+    let extraCounter = 0;
+
+    const grid = document.getElementById("cardGrid");
+    const countLabel = document.getElementById("countLabel");
+    const searchInput = document.getElementById("searchInput");
+    const toast = document.getElementById("toast");
+
+    function renderCards() {
+      grid.replaceChildren();
+      const visible = characters
+        .map((character, index) => ({ character, index }))
+        .filter(({ character }) => {
+          const matchesFilter = currentFilter === "all" ||
+            (currentFilter === "favorites" ? character.liked : character.tag === currentFilter);
+          const text = `${character.name} ${character.tagName} ${character.desc}`.toLowerCase();
+          return matchesFilter && text.includes(searchTerm);
+        });
+
+      countLabel.textContent = `Показано: ${visible.length} из ${characters.length}`;
+
+      if (visible.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "empty";
+        empty.textContent = currentFilter === "favorites"
+          ? "Пока нет избранных персонажей. Нажми на сердечко у понравившейся карточки."
+          : "Ничего не найдено. Попробуй изменить запрос или фильтр.";
+        grid.appendChild(empty);
+        return;
+      }
+
+      visible.forEach(({ character, index }) => {
+        const card = document.createElement("article");
+        card.className = "card";
+
+        const avatar = document.createElement("div");
+        avatar.className = "avatar";
+        avatar.setAttribute("aria-hidden", "true");
+        avatar.textContent = character.emoji;
+
+        const tag = document.createElement("span");
+        tag.className = "tag";
+        tag.textContent = character.tagName;
+
+        const name = document.createElement("h3");
+        name.textContent = character.name;
+
+        const description = document.createElement("p");
+        description.textContent = character.desc;
+
+        const like = document.createElement("button");
+        like.className = `like${character.liked ? " liked" : ""}`;
+        like.type = "button";
+        like.setAttribute("aria-pressed", String(Boolean(character.liked)));
+        like.textContent = `${character.liked ? "♥ В избранном" : "♡ В избранное"} · ${character.likes}`;
+        like.addEventListener("click", () => toggleLike(index));
+
+        card.append(avatar, tag, name, description, like);
+        grid.appendChild(card);
+      });
+    }
+
+    function toggleLike(index) {
+      const character = characters[index];
+      character.liked = !character.liked;
+      character.likes = Math.max(0, character.likes + (character.liked ? 1 : -1));
+      renderCards();
+      showToast(character.liked ? "Добавлено в избранное ♥" : "Убрано из избранного");
+    }
+
+    function setTheme(theme) {
+      document.body.dataset.theme = theme;
+      document.querySelectorAll("[data-theme-choice]").forEach(button => {
+        const active = button.dataset.themeChoice === theme;
+        button.classList.toggle("active", active);
+        button.setAttribute("aria-pressed", String(active));
+      });
+    }
+
+    function setFilter(filter) {
+      currentFilter = filter;
+      document.querySelectorAll("[data-filter]").forEach(button => {
+        const active = button.dataset.filter === filter;
+        button.classList.toggle("active", active);
+        button.setAttribute("aria-pressed", String(active));
+      });
+      renderCards();
+    }
+
+    function addMore() {
+      const names = ["Мика", "Рику", "Сэй", "Тама", "Кэн", "Аой", "Рэй", "Мару", "Ицуки", "Нао", "Коко", "Широ"];
+      const emojis = ["🐾", "🌟", "🍬", "🎀", "💜", "🌙", "🦊", "🍡", "🪽", "🪻", "🐈", "⭐"];
+      const tagOptions = [
+        { key: "pastel", label: "🎀 Милашка" },
+        { key: "gamer", label: "🎮 Геймер" },
+        { key: "alt", label: "🖤 Альт" },
+        { key: "maid", label: "🍰 Мейд" }
+      ];
+      const descriptions = {
+        pastel: "Любит уютные вещи, милые аксессуары и спокойную музыку.",
+        gamer: "Увлекается играми, техникой и общением с друзьями.",
+        alt: "Предпочитает необычные образы, музыку и тёмную эстетику.",
+        maid: "Любит готовить сладости, украшать комнату и создавать уют."
+      };
+
+      for (let i = 0; i < 4; i++) {
+        const tag = tagOptions[Math.floor(Math.random() * tagOptions.length)];
+        const slot = (extraCounter + i) % names.length;
+        characters.push({
+          name: names[slot] + (extraCounter >= names.length ? ` ${Math.floor(extraCounter / names.length) + 1}` : ""),
+          tag: tag.key,
+          tagName: tag.label,
+          emoji: emojis[slot],
+          desc: descriptions[tag.key],
+          likes: Math.floor(Math.random() * 90) + 20
+        });
+      }
+      extraCounter += 4;
+      renderCards();
+      showToast("Добавлено 4 новых персонажа");
+    }
+
+    let toastTimer;
+    function showToast(message) {
+      toast.textContent = message;
+      toast.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove("show"), 1700);
+    }
+
+    document.querySelectorAll("[data-theme-choice]").forEach(button => {
+      button.addEventListener("click", () => setTheme(button.dataset.themeChoice));
+    });
+    document.querySelectorAll("[data-filter]").forEach(button => {
+      button.addEventListener("click", () => setFilter(button.dataset.filter));
+    });
+    searchInput.addEventListener("input", event => {
+      searchTerm = event.target.value.trim().toLowerCase();
+      renderCards();
+    });
+    document.getElementById("addButton").addEventListener("click", addMore);
+    document.getElementById("resetButton").addEventListener("click", () => {
+      searchInput.value = "";
+      searchTerm = "";
+      setFilter("all");
+      setTheme("pastel");
+      showToast("Фильтры сброшены");
+    });
+
+    setTheme("pastel");
+    renderCards();
+  </script>
+</body>
+</html>
